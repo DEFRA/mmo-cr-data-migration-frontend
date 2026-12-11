@@ -8,10 +8,64 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-      <div class="govuk-body" data-testid="app-page-body">
-        <p></p>
+
+      <div class="govuk-form-group">
+        <label class="govuk-label" for="inputValue">
+          Migration file
+        </label>
+
+        <input
+          class="govuk-input"
+          id="inputValue"
+          name="inputValue"
+          type="text">
       </div>
+
+      <button
+        type="button"
+        class="govuk-button"
+        onclick="runMigration()">
+        Run Migration
+      </button>
+
+      <div
+        id="result"
+        class="govuk-body govuk-!-margin-top-4">
+      </div>
+
     </div>
   </div>
+
+  <script>
+    async function runMigration() {
+      const file = document.getElementById('inputValue').value
+
+      try {
+        const response = await fetch('/migration', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ file })
+        })
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
+
+        const result = await response.json()
+
+        document.getElementById('result').innerHTML =
+          '<p class="govuk-body">Migration started successfully.</p>'
+
+        console.log(result)
+      } catch (err) {
+        console.error(err)
+
+        document.getElementById('result').innerHTML =
+          '<p class="govuk-error-message">Failed to start migration.</p>'
+      }
+    }
+  </script>
 
 {% endblock %}
