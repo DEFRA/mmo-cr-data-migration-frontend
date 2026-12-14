@@ -1,71 +1,180 @@
 {% extends 'layouts/page.njk' %}
 
 {% block content %}
-  {{ appHeading({
-    text: heading,
-    caption: "mmo-cr-data-migration-frontend"
-  }) }}
 
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+{{ appHeading({
+  text: heading,
+  caption: "mmo-cr-data-migration-frontend"
+}) }}
 
-      <div class="govuk-form-group">
-        <label class="govuk-label" for="inputValue">
-          Migration file
-        </label>
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
 
-        <input
-          class="govuk-input"
-          id="inputValue"
-          name="inputValue"
-          type="text">
-      </div>
+    <!-- JSON File Upload -->
+    <h2 class="govuk-heading-m">Upload JSON File</h2>
 
-      <button
-        type="button"
-        class="govuk-button"
-        onclick="runMigration()">
-        Run Migration
-      </button>
+    <div class="govuk-form-group">
+      <label class="govuk-label" for="jsonFile">
+        Select a JSON file
+      </label>
 
-      <div
-        id="result"
-        class="govuk-body govuk-!-margin-top-4">
-      </div>
-
+      <input
+        class="govuk-file-upload"
+        id="jsonFile"
+        name="jsonFile"
+        type="file"
+        accept=".json,application/json">
     </div>
+
+    <button
+      type="button"
+      class="govuk-button"
+      onclick="uploadFile()">
+      Upload File
+    </button>
+
+    <div
+      id="uploadResult"
+      class="govuk-body govuk-!-margin-top-4"
+      role="status"
+      aria-live="polite">
+    </div>
+
+    <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible">
+
+    <!-- Migration -->
+    <h2 class="govuk-heading-m">Run Migration</h2>
+
+    <div class="govuk-form-group">
+      <label class="govuk-label" for="inputValue">
+        Migration file
+      </label>
+
+      <input
+        class="govuk-input"
+        id="inputValue"
+        name="inputValue"
+        type="text">
+    </div>
+
+    <button
+      type="button"
+      class="govuk-button"
+      onclick="runMigration()">
+      Run Migration
+    </button>
+
+    <div
+      id="result"
+      class="govuk-body govuk-!-margin-top-4"
+      role="status"
+      aria-live="polite">
+    </div>
+
   </div>
+</div>
 
-  <script>
-    async function runMigration() {
-      const file = document.getElementById('inputValue').value
+<script>
 
-      try {
-        const response = await fetch('/migration', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ file })
-        })
+  // Backend API URL from environment variable
+  const backendApiUrl = {{ backendApiUrl | dump | safe }}
 
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`)
-        }
+  // Upload JSON file
+  async function uploadFile() {
 
-        const result = await response.json()
+    const file = document.getElementById('jsonFile').files[0]
+    const uploadResult = document.getElementById('uploadResult')
 
-        document.getElementById('result').innerHTML =
-          '<p class="govuk-body">Migration started successfully.</p>'
-
-        console.log(result)
-      } catch (err) {
-        console.error(err)
-
-        document.getElementById('result').innerHTML =
-          '<p class="govuk-error-message">Failed to start migration.</p>'
-      }
+    if (!file) {
+      uploadResult.textContent = 'Please select a JSON file.'
+      return
     }
-  </script>
+
+    if (!file.name.toLowerCase().endsWith('.json')) {
+      uploadResult.textContent = 'Only JSON files are allowed.'
+      return
+    }
+
+    try {
+
+      // Read and parse JSON file
+      const fileContent = await file.text()
+      const input = JSON.parse(fileContent)
+
+      // Use filename as S3 object key
+      const objectKey = file.name
+
+      // Call backend upload API
+      const response = await fetch(`${backendApiUrl}/upload`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          objectKey,
+          input
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+
+      const result = await response.json()
+
+      uploadResult.textContent = 'File uploaded successfully.'
+
+      console.log(result)
+
+    } catch (err) {
+
+      console.error(err)
+      uploadResult.textContent = 'Failed to upload file.'
+
+    }
+  }
+
+
+  // Run migration
+  async function runMigration() {
+
+    const file = document.getElementById('inputValue').value
+    const resultElement = document.getElementById('result')
+
+    if (!file.trim()) {
+      resultElement.textContent = 'Please enter a migration filename.'
+      return
+    }
+
+    try {
+
+      // Call backend migration API
+      const response = await fetch(`${backendApiUrl}/migration`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ file })
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+
+      const result = await response.json()
+
+      resultElement.textContent = 'Migration started successfully.'
+
+      console.log(result)
+
+    } catch (err) {
+
+      console.error(err)
+      resultElement.textContent = 'Failed to start migration.'
+
+    }
+  }
+
+</script>
 
 {% endblock %}
