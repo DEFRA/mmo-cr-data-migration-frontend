@@ -6,7 +6,8 @@ export const homeController = {
   handler(_request, h) {
     return h.view('home/index', {
       pageTitle: 'Home',
-      heading: 'Home'
+      heading: 'Home',
+      backendApiUrl: process.env.BACKEND_API_URL
     })
   }
 }
