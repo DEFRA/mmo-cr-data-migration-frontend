@@ -107,6 +107,12 @@ export const config = convict({
     default: null,
     env: 'HTTP_PROXY'
   },
+  backendApiUrl: {
+    doc: 'Base URL for the migration backend, used only by server-side requests',
+    format: String,
+    default: '',
+    env: 'BACKEND_API_URL'
+  },
   isSecureContextEnabled: {
     doc: 'Enable Secure Context',
     format: Boolean,

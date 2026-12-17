@@ -7,7 +7,7 @@
   caption: "mmo-cr-data-migration-frontend"
 }) }}
 
-<div class="govuk-grid-row">
+<div class="govuk-grid-row" id="migration-app" data-crumb="{{ crumb }}">
   <div class="govuk-grid-column-two-thirds">
 
     <!-- JSON File Upload -->
@@ -29,7 +29,7 @@
     <button
       type="button"
       class="govuk-button"
-      onclick="uploadFile()">
+      id="uploadFile">
       Upload File
     </button>
 
@@ -60,7 +60,7 @@
     <button
       type="button"
       class="govuk-button"
-      onclick="runMigration()">
+      id="runMigration">
       Run Migration
     </button>
 
@@ -73,108 +73,5 @@
 
   </div>
 </div>
-
-<script>
-
-  // Backend API URL from environment variable
-  const backendApiUrl = {{ backendApiUrl | dump | safe }}
-
-  // Upload JSON file
-  async function uploadFile() {
-
-    const file = document.getElementById('jsonFile').files[0]
-    const uploadResult = document.getElementById('uploadResult')
-
-    if (!file) {
-      uploadResult.textContent = 'Please select a JSON file.'
-      return
-    }
-
-    if (!file.name.toLowerCase().endsWith('.json')) {
-      uploadResult.textContent = 'Only JSON files are allowed.'
-      return
-    }
-
-    try {
-
-      // Read and parse JSON file
-      const fileContent = await file.text()
-      const input = JSON.parse(fileContent)
-
-      // Use filename as S3 object key
-      const objectKey = file.name
-
-      // Call backend upload API
-      const response = await fetch(`${backendApiUrl}/upload`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          objectKey,
-          input
-        })
-      })
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`)
-      }
-
-      const result = await response.json()
-
-      uploadResult.textContent = 'File uploaded successfully.'
-
-      console.log(result)
-
-    } catch (err) {
-
-      console.error(err)
-      uploadResult.textContent = 'Failed to upload file.'
-
-    }
-  }
-
-
-  // Run migration
-  async function runMigration() {
-
-    const file = document.getElementById('inputValue').value
-    const resultElement = document.getElementById('result')
-
-    if (!file.trim()) {
-      resultElement.textContent = 'Please enter a migration filename.'
-      return
-    }
-
-    try {
-
-      // Call backend migration API
-      const response = await fetch(`${backendApiUrl}/migration`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ file })
-      })
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`)
-      }
-
-      const result = await response.json()
-
-      resultElement.textContent = 'Migration started successfully.'
-
-      console.log(result)
-
-    } catch (err) {
-
-      console.error(err)
-      resultElement.textContent = 'Failed to start migration.'
-
-    }
-  }
-
-</script>
 
 {% endblock %}

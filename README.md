@@ -71,6 +71,13 @@ NO_PROXY=...
 
 No additional proxy configuration is required in the service.
 
+## Migration backend
+
+Set `BACKEND_API_URL` to the migration backend service URL. The frontend calls
+the backend server-to-server; this URL is not exposed to the browser. Browser
+requests use the frontend's `/upload` and `/migration` routes and include the
+CSRF token.
+
 ## Local Development
 
 ### Setup
