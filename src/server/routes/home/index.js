@@ -1,4 +1,5 @@
 import { homeController } from './controller.js'
+import { migrationProxyRoutes } from './migration-proxy.js'
 
 /**
  * Sets up the routes used in the home page.
@@ -13,7 +14,8 @@ export const home = {
           method: 'GET',
           path: '/',
           ...homeController
-        }
+        },
+        ...migrationProxyRoutes
       ])
     }
   }

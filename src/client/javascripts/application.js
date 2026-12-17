@@ -7,6 +7,7 @@ import {
   SkipLink
 } from 'govuk-frontend'
 import cookies from './cookies.js'
+import './migration.js'
 
 cookies.init()
 
